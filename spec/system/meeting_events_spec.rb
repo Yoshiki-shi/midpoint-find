@@ -1,6 +1,15 @@
 require 'rails_helper'
 
 RSpec.describe "MeetingEvents E2E", type: :system do
+  let(:user) do
+    User.create!(
+      name: "テストユーザー",
+      email: "test@example.com",
+      password: "password123",
+      password_confirmation: "password123"
+    )
+  end
+
   before do
     driven_by(:rack_test)
     stub_request(:get, /express\.heartrails\.com/).to_return(
@@ -15,10 +24,19 @@ RSpec.describe "MeetingEvents E2E", type: :system do
     )
   end
 
+  def sign_in
+    visit login_path
+    fill_in "メールアドレス", with: user.email
+    fill_in "パスワード", with: "password123"
+    click_button "ログイン"
+  end
+
   it "出発駅を入力して中間駅と店舗候補が表示され、共有URLでも閲覧できること" do
+    sign_in
     visit new_meeting_event_path
 
     fill_in "イベント名（任意）", with: "金曜夜の飲み会"
+    fill_in "meeting_event[scheduled_date]", with: Date.tomorrow.to_s
     within all(".participant-row")[0] do
       find("[data-field='name']").set("自分")
       find("[data-field='station']").set("高円寺")
@@ -39,8 +57,10 @@ RSpec.describe "MeetingEvents E2E", type: :system do
   end
 
   it "出発駅が1名分しか入力されていない場合はエラーメッセージが表示されること" do
+    sign_in
     visit new_meeting_event_path
 
+    fill_in "meeting_event[scheduled_date]", with: Date.tomorrow.to_s
     within all(".participant-row")[0] do
       find("[data-field='station']").set("高円寺")
     end

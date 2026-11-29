@@ -15,6 +15,7 @@ RSpec.describe MeetingEvent, type: :model do
   it "2名以上の参加者があれば有効であり、share_tokenが自動生成されること" do
     event = MeetingEvent.new(
       title: "テスト会",
+      scheduled_at: 1.day.from_now,
       meeting_participants_attributes: [
         { name: "A", station_name: "高円寺" },
         { name: "B", station_name: "与野" }
@@ -28,6 +29,7 @@ RSpec.describe MeetingEvent, type: :model do
   it "参加者が2名未満の場合は無効となること" do
     event = MeetingEvent.new(
       title: "1名だけ",
+      scheduled_at: 1.day.from_now,
       meeting_participants_attributes: [
         { name: "A", station_name: "高円寺" }
       ]
