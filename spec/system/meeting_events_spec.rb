@@ -48,7 +48,7 @@ RSpec.describe "MeetingEvents E2E", type: :system do
 
     click_button "中間駅を計算する"
 
-    expect(page).to have_content("中間駅: 中野駅")
+    expect(page).to have_content("集合駅：中野駅")
     expect(page).to have_content("おすすめのお店候補")
 
     event = MeetingEvent.order(:id).last
