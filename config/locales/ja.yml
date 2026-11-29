@@ -1,0 +1,30 @@
+ja:
+  activerecord:
+    models:
+      user: ユーザー
+      meeting_event: イベント
+      meeting_participant: 参加者
+      member: メンバー
+    attributes:
+      user:
+        name: 名前
+        email: メールアドレス
+        password: パスワード
+        password_confirmation: パスワード（確認）
+    errors:
+      messages:
+        blank: を入力してください
+        invalid: が不正な値です
+        taken: はすでに登録されています
+        too_short: は%{count}文字以上で入力してください
+        too_long: は%{count}文字以内で入力してください
+        confirmation: とパスワードの入力が一致しません
+  errors:
+    format: "%{attribute}%{message}"
+    messages:
+      blank: を入力してください
+      invalid: が不正な値です
+      taken: はすでに登録されています
+      too_short: は%{count}文字以上で入力してください
+      too_long: は%{count}文字以内で入力してください
+      confirmation: とパスワードの入力が一致しません

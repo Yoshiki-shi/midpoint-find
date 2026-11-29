@@ -6,17 +6,17 @@ class UsersController < ApplicationController
   def create
     @user = User.new(user_params)
     if @user.save
-      # 保存に成功した場合の処理（トップページへリダイレクト）
+      session[:user_id] = @user.id
       flash[:success] = "キミが幹事だ！へようこそ！"
-      redirect_to root_path
+      redirect_to new_meeting_event_path
     else
-      #保存失敗時の新規登録画面を再表示
-      render :new , status: :unprocessable_content
+      render :new, status: :unprocessable_content
     end
   end
 
   private
-    def user_params
-      params.require(:user).permit(:name, :email, :password, :password_confirmation)
-    end
+
+  def user_params
+    params.require(:user).permit(:name, :email, :password, :password_confirmation)
+  end
 end

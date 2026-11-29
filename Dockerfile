@@ -1,4 +1,4 @@
-FROM ruby:3.2.2
+FROM ruby:3.2.11
 
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     build-essential \
