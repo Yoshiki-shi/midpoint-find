@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#FEF2F2" stroke="#DC2626" stroke-width="4" />
+  <rect x="10" y="10" width="44" height="44" rx="9" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="30 3 40 2" />
+  <text x="32" y="43" text-anchor="middle" fill="#B91C1C" font-size="30" font-weight="900" font-family="Hiragino Mincho ProN, Yu Mincho, serif">幹</text>
+</svg>

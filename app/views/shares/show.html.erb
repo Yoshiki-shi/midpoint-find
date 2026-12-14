@@ -1,56 +1,172 @@
-<div style="max-width: 680px; margin: 0 auto; background-color: #ffffff; border: 1.5px solid #9ca3af; border-radius: 10px; padding: 24px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
-  <div style="background-color: #f3f4f6; border: 1px solid #d1d5db; border-radius: 8px; padding: 18px; text-align: center; margin-bottom: 20px;">
-    <div style="font-size: 11px; font-weight: 700; color: #4b5563; margin-bottom: 4px;">共有リンク（閲覧専用）</div>
-    <% if @meeting_event.title.present? %>
-      <div style="font-size: 13px; font-weight: 700; color: #374151; margin-bottom: 6px;">
-        <%= @meeting_event.title %>
+<% participants = @meeting_event.meeting_participants.to_a %>
+<% restaurants = Array(@restaurants) %>
+<% station_label = @meeting_event.midpoint_station_name.to_s.sub(/駅\z/, "") %>
+<% station_maps_url = "https://www.google.com/maps/search/?api=1&query=#{ERB::Util.url_encode("#{station_label}駅")}" %>
+<% share_link = share_event_url(@meeting_event.share_token) %>
+<% copy_summary = [
+  "【集合場所のお知らせ】",
+  "駅：#{station_label}駅#{@meeting_event.midpoint_line_name.present? ? "（#{@meeting_event.midpoint_line_name}）" : ""}",
+  (@meeting_event.scheduled_at.present? ? "日時：#{@meeting_event.scheduled_at.strftime('%Y/%m/%d %H:%M')}" : nil),
+  "詳細・お店候補：#{share_link}"
+].compact.join("\n") %>
+
+<div class="mx-auto max-w-3xl space-y-5">
+  <%# 1. 集合決定カード %>
+  <section class="rounded-2xl border border-orange-200/90 bg-white p-5 shadow-xs sm:p-6">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-black text-orange-700">
+          幹事からの集合案内
+        </span>
+        <h1 class="mt-2 text-2xl font-black tracking-tight text-stone-900 sm:text-3xl">
+          <%= station_label %><span class="ml-0.5 text-lg font-bold text-stone-500">駅</span>
+        </h1>
+        <% if @meeting_event.midpoint_line_name.present? %>
+          <p class="mt-0.5 text-xs font-medium text-stone-500"><%= @meeting_event.midpoint_line_name %></p>
+        <% end %>
       </div>
-    <% end %>
 
-    <% if @meeting_event.scheduled_at.present? %>
-      <div style="font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 4px;">
-        日時：<%= @meeting_event.scheduled_at.strftime("%Y/%m/%d %H:%M") %>
-      </div>
-    <% end %>
+      <span class="shrink-0 rotate-[-3deg] rounded-lg border-2 border-red-600/80 px-2.5 py-1 text-center text-[11px] font-black leading-tight text-red-700">
+        幹事承認<br>集合決定
+      </span>
+    </div>
 
-    <h1 style="font-size: 22px; font-weight: 800; color: #111827; margin: 0 0 8px 0;">
-      集合駅：<%= @meeting_event.midpoint_station_name %>駅
-    </h1>
-
-    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;">
-      <% @meeting_event.meeting_participants.each do |participant| %>
-        <% dist = MidpointCalculatorService.haversine_distance(participant.lat, participant.lng, @meeting_event.midpoint_lat, @meeting_event.midpoint_lng) %>
-        <span style="background-color: #ffffff; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 10px; font-size: 12px; color: #1f2937;">
-          <%= participant.name.presence || "参加者" %>（<%= participant.station_name %> / 約<%= dist %>km）
+    <div class="mt-4 flex flex-wrap items-center gap-2.5">
+      <% if @meeting_event.scheduled_at.present? %>
+        <span class="inline-flex items-center rounded-xl bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-800">
+          日時：<%= @meeting_event.scheduled_at.strftime("%Y/%m/%d %H:%M") %>
         </span>
       <% end %>
     </div>
 
     <% if @meeting_event.note.present? %>
-      <div style="margin-top: 12px; background-color: #ffffff; border: 1px solid #d1d5db; border-radius: 6px; padding: 10px 12px; text-align: left; font-size: 12px; color: #1f2937;">
-        <div style="font-weight: 700; color: #374151; margin-bottom: 4px;">備考</div>
-        <div style="line-height: 1.5;"><%= simple_format(h(@meeting_event.note), {}, wrapper_tag: "span") %></div>
-      </div>
+      <p class="mt-4 rounded-xl bg-[#FAF8F5] px-3.5 py-2.5 text-xs leading-relaxed text-stone-700">
+        <%= @meeting_event.note %>
+      </p>
     <% end %>
-  </div>
+  </section>
 
-  <div style="margin-bottom: 22px;">
-    <h2 style="font-size: 15px; font-weight: 700; color: #111827; margin: 0 0 10px 0;">おすすめのお店候補</h2>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;">
-      <% @restaurants.each do |shop| %>
-        <div style="background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-          <div>
-            <div style="font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 4px;"><%= shop[:name] %></div>
-            <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">★ <%= shop[:rating] %></div>
-            <div style="font-size: 12px; color: #4b5563; line-height: 1.4;"><%= shop[:vicinity] %></div>
+  <%# 2. みんなの出発駅 %>
+  <section class="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+    <div class="mb-3 flex items-center justify-between gap-2">
+      <h2 class="text-sm font-black text-stone-900">みんなの出発駅</h2>
+      <span class="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-600">
+        計 <%= participants.size %>名
+      </span>
+    </div>
+
+    <div class="grid gap-2 sm:grid-cols-2">
+      <% participants.each_with_index do |p, idx| %>
+        <% dist = p.respond_to?(:distance_km) ? p.distance_km : nil %>
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-[#FAF8F5] px-3.5 py-2.5 text-xs">
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+              <%= idx.zero? ? "幹事" : "参加#{idx}" %>
+            </span>
+            <span class="truncate font-bold text-stone-900"><%= p.name.presence || "参加者" %></span>
           </div>
-          <%= link_to "Googleマップで見る", shop[:maps_url], target: "_blank", rel: "noopener noreferrer", style: "display: block; text-align: center; background-color: #6b7280; color: #ffffff; padding: 7px 10px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600;" %>
+
+          <div class="shrink-0 text-right">
+            <span class="font-bold text-teal-800"><%= p.station_name.to_s.sub(/駅\z/, "") %>駅発</span>
+            <% if dist.present? && dist.to_f > 0 %>
+              <span class="ml-1 text-[10px] font-medium text-stone-500">(約<%= format("%.1f", dist.to_f) %>km)</span>
+            <% end %>
+          </div>
         </div>
       <% end %>
     </div>
-  </div>
+  </section>
 
-  <div style="text-align: center;">
-    <%= link_to "アプリを使ってみる", root_path, style: "display: inline-block; background-color: #6b7280; color: #ffffff; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 700;" %>
-  </div>
+  <%# 3. おすすめのお店候補 %>
+  <section class="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+    <div class="mb-3 flex items-center justify-between gap-2">
+      <h2 class="text-sm font-black text-stone-900">おすすめのお店候補</h2>
+      <span class="text-[11px] font-medium text-stone-500"><%= station_label %>駅周辺</span>
+    </div>
+
+    <% if restaurants.any? %>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <% restaurants.each_with_index do |shop, idx| %>
+          <% name = shop.respond_to?(:name) ? shop.name : (shop[:name] || shop["name"]) %>
+          <% rating = shop.respond_to?(:rating) ? shop.rating : (shop[:rating] || shop["rating"]) %>
+          <% vicinity = shop.respond_to?(:vicinity) ? shop.vicinity : (shop[:vicinity] || shop["vicinity"] || shop[:address] || shop["address"]) %>
+          <% maps_url = shop.respond_to?(:maps_url) ? shop.maps_url : (shop[:maps_url] || shop["maps_url"] || shop[:url] || shop["url"]) %>
+
+          <div class="flex flex-col justify-between rounded-xl border border-stone-200 bg-[#FAF8F5] p-4">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-stone-600 shadow-2xs">
+                  候補 <%= idx + 1 %>
+                </span>
+                <% if rating.present? %>
+                  <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">★ <%= rating %></span>
+                <% end %>
+              </div>
+
+              <h3 class="mt-2.5 text-sm font-black leading-snug text-stone-900"><%= name %></h3>
+
+              <% if vicinity.present? %>
+                <p class="mt-1.5 text-xs text-stone-500"><%= vicinity %></p>
+              <% end %>
+            </div>
+
+            <% if maps_url.present? %>
+              <div class="mt-4">
+                <%= link_to maps_url, target: "_blank", rel: "noopener",
+                      class: "flex min-h-10 w-full items-center justify-center gap-1 rounded-xl bg-stone-900 px-3 py-2 text-xs font-bold text-white transition hover:bg-stone-800" do %>
+                  <span>Googleマップで見る</span>
+                  <span aria-hidden="true">↗</span>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="rounded-xl bg-[#FAF8F5] px-3.5 py-3 text-xs text-stone-500">
+        周辺のお店候補はまだありません。
+      </p>
+    <% end %>
+  </section>
+
+  <%# 4. 案内テキストコピー（チャット返信・転送用） %>
+  <section class="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs"
+           data-controller="clipboard">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="text-sm font-black text-stone-900">メンバーに案内文を送る</h2>
+        <p class="mt-0.5 text-xs text-stone-500">駅名・日時・このページのURLをまとめてコピーできます</p>
+      </div>
+
+      <textarea class="hidden" data-clipboard-target="source"><%= copy_summary %></textarea>
+
+      <button type="button"
+              data-action="click->clipboard#copy"
+              data-clipboard-target="button"
+              class="min-h-11 shrink-0 cursor-pointer rounded-xl border border-stone-300 bg-[#FAF8F5] px-4 py-2.5 text-xs font-black text-stone-800 transition hover:bg-stone-100">
+        案内文をコピー
+      </button>
+    </div>
+    <p data-clipboard-target="feedback" class="mt-1 text-right text-xs font-bold text-teal-800"></p>
+  </section>
+
+  <%# 5. サービス導線 %>
+  <section class="rounded-2xl border border-orange-200/80 bg-white p-6 text-center shadow-xs">
+    <div class="inline-flex items-center justify-center gap-2.5">
+      <%= image_tag "logo.png", alt: "キミが幹事だ！", class: "h-8 w-8 rounded-lg object-contain" %>
+      <span class="text-sm font-black tracking-tight text-stone-900">キミが幹事だ！</span>
+    </div>
+
+    <p class="mt-2.5 text-xs font-medium text-stone-600">
+      みんなの出発駅から、ちょうどいい駅とお店をひとまとめに。
+    </p>
+
+    <div class="mt-4">
+      <%= link_to new_meeting_event_path,
+            class: "inline-flex min-h-12 items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 px-6 py-3 text-sm font-black text-white shadow-md transition hover:from-orange-600 hover:to-red-600" do %>
+        <%= image_tag "logo.png", alt: "", class: "h-6 w-6 rounded-md bg-white/95 p-0.5 object-contain" %>
+        <span>キミが幹事だ！を使ってみる</span>
+      <% end %>
+    </div>
+  </section>
 </div>

@@ -11,7 +11,7 @@ class MeetingEvent < ApplicationRecord
   private
 
   def ensure_share_token
-    self.share_token ||= SecureRandom.urlsafe_base64(12)
+    self.share_token ||= SecureRandom.alphanumeric(8)
   end
 
   def must_have_at_least_two_participants
