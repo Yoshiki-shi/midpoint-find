@@ -1,99 +1,91 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["container", "template", "notice"]
+  static targets = ["list", "template", "count"]
+  static values = { maxParticipants: { type: Number, default: 9 } }
 
   connect() {
-    this.hideNotice()
-    this.updateRemoveButtons()
+    this.refreshLabelsAndNames()
   }
 
-  add() {
-    this.hideNotice()
-    const content = this.templateTarget.innerHTML.replace(/NEW_RECORD/g, Date.now().toString())
-    this.containerTarget.insertAdjacentHTML("beforeend", content)
-    this.updateRemoveButtons()
-  }
-
-  remove(event) {
-    this.hideNotice()
-    const rows = this.containerTarget.querySelectorAll(".participant-row")
-    if (rows.length <= 2) {
-      this.updateRemoveButtons()
+  addRow(event) {
+    event?.preventDefault()
+    if (this.currentCount() >= this.maxParticipantsValue) {
+      window.alert(`参加者は最大${this.maxParticipantsValue}名までです。`)
       return
     }
 
-    const row = event.target.closest(".participant-row")
-    if (row) {
-      row.remove()
-    }
-    this.updateRemoveButtons()
+    const clone = this.templateTarget.content.cloneNode(true)
+    this.listTarget.appendChild(clone)
+    this.refreshLabelsAndNames()
   }
 
   addMember(event) {
-    this.hideNotice()
-    const name = event.currentTarget.dataset.name || ""
-    const station = event.currentTarget.dataset.station || ""
-    if (!station) return
+    event.preventDefault()
+    const btn = event.currentTarget
+    const name = btn.dataset.name || ""
+    const station = btn.dataset.station || ""
 
-    const rows = Array.from(this.containerTarget.querySelectorAll(".participant-row"))
-    const duplicate = rows.some((row) => {
-      const n = row.querySelector('[data-field="name"]')?.value.trim() || ""
-      const s = row.querySelector('[data-field="station"]')?.value.trim() || ""
-      return n === name && s === station
+    const rows = this.rows()
+    const emptyRow = rows.slice(1).find((row) => {
+      const nameInput = row.querySelector('input[name*="[name]"]')
+      const stationInput = row.querySelector('input[name*="[station_name]"]')
+      return !nameInput?.value.trim() && !stationInput?.value.trim()
     })
 
-    if (duplicate) {
-      this.showNotice(`「${name || station}（${station}）」はすでに追加されています。`)
-      return
-    }
-
-    const emptyRow = rows.find((row) => {
-      const n = row.querySelector('[data-field="name"]')?.value.trim() || ""
-      const s = row.querySelector('[data-field="station"]')?.value.trim() || ""
-      return n === "" && s === ""
-    })
-
-    if (emptyRow) {
-      const nameInput = emptyRow.querySelector('[data-field="name"]')
-      const stationInput = emptyRow.querySelector('[data-field="station"]')
-      if (nameInput) nameInput.value = name
-      if (stationInput) stationInput.value = station
-      this.updateRemoveButtons()
-      return
-    }
-
-    this.add()
-    const newRow = this.containerTarget.querySelector(".participant-row:last-child")
-    if (newRow) {
-      const nameInput = newRow.querySelector('[data-field="name"]')
-      const stationInput = newRow.querySelector('[data-field="station"]')
-      if (nameInput) nameInput.value = name
-      if (stationInput) stationInput.value = station
-    }
-    this.updateRemoveButtons()
-  }
-
-  updateRemoveButtons() {
-    const rows = this.containerTarget.querySelectorAll(".participant-row")
-    const showRemove = rows.length > 2
-    rows.forEach((row) => {
-      const btn = row.querySelector('[data-action*="participant-form#remove"]')
-      if (btn) {
-        btn.style.display = showRemove ? "inline-block" : "none"
+    let targetRow = emptyRow
+    if (!targetRow) {
+      if (this.currentCount() >= this.maxParticipantsValue) {
+        window.alert(`参加者は最大${this.maxParticipantsValue}名までです。`)
+        return
       }
+      const clone = this.templateTarget.content.cloneNode(true)
+      this.listTarget.appendChild(clone)
+      targetRow = this.rows().at(-1)
+    }
+
+    const nameInput = targetRow.querySelector('input[name*="[name]"]')
+    const stationInput = targetRow.querySelector('input[name*="[station_name]"]')
+    if (nameInput) nameInput.value = name
+    if (stationInput) stationInput.value = station
+
+    this.refreshLabelsAndNames()
+  }
+
+  removeRow(event) {
+    event.preventDefault()
+    const row = event.currentTarget.closest("[data-participant-row]")
+    if (!row) return
+    row.remove()
+    this.refreshLabelsAndNames()
+  }
+
+  rows() {
+    return Array.from(this.listTarget.querySelectorAll("[data-participant-row]"))
+  }
+
+  currentCount() {
+    return this.rows().length
+  }
+
+  refreshLabelsAndNames() {
+    const rows = this.rows()
+    rows.forEach((row, index) => {
+      const label = row.querySelector("[data-participant-label]")
+      if (label) {
+        label.textContent = index === 0 ? "幹事（あなた）" : `参加者 ${index}`
+      }
+
+      row.querySelectorAll("input").forEach((input) => {
+        if (input.name) {
+          input.name = input.name.replace(/meeting_participants_attributes\]\[\d+\]/, `meeting_participants_attributes][${index}]`)
+          input.name = input.name.replace(/meeting_participants_attributes\]\[NEW_RECORD\]/, `meeting_participants_attributes][${index}]`)
+        }
+      })
     })
-  }
 
-  showNotice(message) {
-    if (!this.hasNoticeTarget) return
-    this.noticeTarget.textContent = message
-    this.noticeTarget.style.display = "block"
-  }
-
-  hideNotice() {
-    if (!this.hasNoticeTarget) return
-    this.noticeTarget.textContent = ""
-    this.noticeTarget.style.display = "none"
+    if (this.hasCountTarget) {
+      this.countTarget.textContent = `現在 ${rows.length} / ${this.maxParticipantsValue}名`
+    }
   }
 }

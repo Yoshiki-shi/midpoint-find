@@ -1,30 +1,35 @@
-<div style="max-width: 460px; margin: 0 auto; background-color: #ffffff; border: 1.5px solid #9ca3af; border-radius: 10px; padding: 24px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
-  <h1 style="font-size: 18px; font-weight: 700; color: #111827; margin: 0 0 18px 0;">プロフィール編集</h1>
+<div class="mx-auto max-w-md py-4">
+  <div class="rounded-3xl border border-stone-200/90 bg-white p-6 shadow-sm">
+    <h1 class="mb-4 text-lg font-black text-stone-900">プロフィール編集</h1>
 
-  <%= form_with model: @user, url: profile_path, local: true do |f| %>
-    <% if @user.errors.any? %>
-      <div style="background-color: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 6px; padding: 10px 12px; font-size: 12px; margin-bottom: 14px;">
-        <ul style="margin: 0; padding-left: 18px;">
-          <% @user.errors.full_messages.each do |message| %>
-            <li><%= message %></li>
-          <% end %>
-        </ul>
+    <%= form_with model: @user, url: profile_path, local: true, class: "space-y-4" do |f| %>
+      <% if @user.errors.any? %>
+        <div class="rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
+          <ul class="list-disc space-y-0.5 pl-4">
+            <% @user.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div>
+        <%= f.label :name, "自分の名前", class: "mb-1.5 block text-xs font-bold text-stone-700" %>
+        <%= f.text_field :name, required: true, placeholder: "例: 幹事太郎",
+              class: "min-h-11 w-full rounded-xl border border-stone-300 bg-stone-50/40 px-3.5 py-2 text-sm text-stone-900 focus:border-orange-500 focus:bg-white focus:outline-none" %>
+      </div>
+
+      <div>
+        <%= f.label :email, "メールアドレス", class: "mb-1.5 block text-xs font-bold text-stone-700" %>
+        <%= f.email_field :email, required: true, placeholder: "例: test@example.com",
+              class: "min-h-11 w-full rounded-xl border border-stone-300 bg-stone-50/40 px-3.5 py-2 text-sm text-stone-900 focus:border-orange-500 focus:bg-white focus:outline-none" %>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-2">
+        <%= link_to "← 戻る", profile_path, class: "text-xs font-bold text-stone-600 hover:text-stone-900" %>
+        <%= f.submit "更新する",
+              class: "min-h-11 cursor-pointer rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-6 py-2.5 text-xs font-black text-white shadow-xs transition hover:from-orange-600 hover:to-red-600" %>
       </div>
     <% end %>
-
-    <div style="margin-bottom: 12px;">
-      <%= f.label :name, "自分の名前", style: "display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 4px;" %>
-      <%= f.text_field :name, placeholder: "例: 幹事太郎", style: "width: 100%; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 14px;" %>
-    </div>
-
-    <div style="margin-bottom: 18px;">
-      <%= f.label :email, "メールアドレス", style: "display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 4px;" %>
-      <%= f.email_field :email, placeholder: "例: test@example.com", style: "width: 100%; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 14px;" %>
-    </div>
-
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-      <%= link_to "戻る", profile_path, style: "color: #4b5563; font-size: 13px; text-decoration: none;" %>
-      <%= f.submit "更新する", style: "background-color: #6b7280; color: #ffffff; border: none; border-radius: 6px; padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer;" %>
-    </div>
-  <% end %>
+  </div>
 </div>

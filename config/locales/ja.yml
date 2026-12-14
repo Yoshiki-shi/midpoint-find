@@ -11,6 +11,18 @@ ja:
         email: メールアドレス
         password: パスワード
         password_confirmation: パスワード（確認）
+        current_password: 現在のパスワード
+        nearest_station_name: デフォルト最寄り駅
+      meeting_event:
+        title: イベント名
+        scheduled_at: 開催日時
+        note: 幹事メモ・備考
+      meeting_participant:
+        name: 名前
+        station_name: 出発駅
+      member:
+        name: 名前
+        station_name: 最寄り駅
     errors:
       messages:
         blank: を入力してください

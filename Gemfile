@@ -78,3 +78,5 @@ end
 gem "webmock", "~> 3.36", :group => :test
 
 gem "meta-tags", "~> 2.24"
+
+gem "tailwindcss-rails", "~> 4.7"

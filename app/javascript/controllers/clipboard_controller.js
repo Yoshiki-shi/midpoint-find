@@ -1,25 +1,50 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static values = { url: String, title: String }
+  static targets = ["source", "button", "feedback"]
 
   copy(event) {
-    event.preventDefault()
-    const button = event.currentTarget
-    navigator.clipboard.writeText(this.urlValue).then(() => {
-      const originalText = button.textContent
-      button.textContent = "✅ 共有用URLをコピーしました！"
-      setTimeout(() => {
-        button.textContent = originalText
-      }, 2500)
-    })
+    event?.preventDefault()
+    const text = this.hasSourceTarget
+      ? (this.sourceTarget.value || this.sourceTarget.textContent || "").trim()
+      : ""
+
+    if (!text) return
+
+    const onSuccess = () => {
+      if (this.hasButtonTarget) {
+        const original = this.buttonTarget.dataset.originalLabel || this.buttonTarget.textContent
+        this.buttonTarget.dataset.originalLabel = original
+        this.buttonTarget.textContent = "コピーしました"
+        window.setTimeout(() => {
+          this.buttonTarget.textContent = original
+        }, 2000)
+      }
+      if (this.hasFeedbackTarget) {
+        this.feedbackTarget.textContent = "共有用URLをコピーしました"
+      }
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(onSuccess).catch(() => this.fallbackCopy(text, onSuccess))
+    } else {
+      this.fallbackCopy(text, onSuccess)
+    }
   }
 
-  shareLine(event) {
-    event.preventDefault()
-    const title = this.hasTitleValue && this.titleValue ? this.titleValue : "集合場所のご案内"
-    const text = `${title}\n中間駅とおすすめのお店候補はこちら👇\n${this.urlValue}`
-    const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`
-    window.open(lineUrl, "_blank", "noopener,noreferrer")
+  fallbackCopy(text, onSuccess) {
+    const textarea = document.createElement("textarea")
+    textarea.value = text
+    textarea.setAttribute("readonly", "")
+    textarea.style.position = "fixed"
+    textarea.style.opacity = "0"
+    document.body.appendChild(textarea)
+    textarea.select()
+    try {
+      document.execCommand("copy")
+      onSuccess()
+    } finally {
+      document.body.removeChild(textarea)
+    }
   }
 }

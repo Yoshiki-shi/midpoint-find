@@ -1,1 +1,10 @@
-# See https://www.robotstxt.org/robotstxt.html for documentation on how to use the robots.txt file
+User-agent: *
+Allow: /
+Allow: /meeting_events/new
+Allow: /shares/
+Disallow: /admin/
+Disallow: /users/
+Disallow: /login
+Disallow: /logout
+
+Sitemap: https://kimi-kanji.com/sitemap.xml

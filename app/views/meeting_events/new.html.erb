@@ -1,146 +1,227 @@
-<div style="max-width: 520px; margin: 0 auto; background-color: #ffffff; border: 1.5px solid #9ca3af; border-radius: 10px; padding: 24px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);" data-controller="participant-form">
-  <div style="font-size: 11px; font-weight: 700; color: #6b7280; margin-bottom: 2px;">ホーム</div>
-  <h1 style="font-size: 18px; font-weight: 700; color: #111827; margin: 0 0 14px 0;">参加メンバー出発駅入力</h1>
+<% my_name = logged_in? ? (current_user.try(:name).presence || "幹事（あなた）") : "" %>
+<% raw_station = (logged_in? && current_user.respond_to?(:nearest_station_name)) ? current_user.nearest_station_name.to_s.strip : "" %>
+<% my_station = raw_station.sub(/駅\z/, "") %>
+<% recent_events = if defined?(@recent_meeting_events) && @recent_meeting_events.present?
+     @recent_meeting_events
+   elsif logged_in? && current_user.respond_to?(:meeting_events)
+     current_user.meeting_events.order(created_at: :desc).limit(10)
+   else
+     []
+   end %>
 
-  <%= form_with model: @meeting_event, local: true do |f| %>
-    <% if @meeting_event.errors.any? %>
-      <div style="background-color: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 6px; padding: 10px 12px; font-size: 12px; margin-bottom: 14px;">
-        <ul style="margin: 0; padding-left: 18px;">
-          <% @meeting_event.errors.full_messages.each do |msg| %>
-            <li><%= msg %></li>
-          <% end %>
-        </ul>
-      </div>
-    <% end %>
+<div class="mx-auto max-w-2xl space-y-5"
+     data-controller="participant-form"
+     data-participant-form-max-participants-value="9">
+  <div>
+    <h1 class="text-xl font-black tracking-tight text-stone-900 sm:text-2xl">
+      ちょうどいい駅とお店をひとまとめに
+    </h1>
+    <p class="mt-1 text-xs leading-relaxed text-stone-600">
+      一緒に集まる仲間の駅を入れるだけで、ちょうどいい駅と周辺のお店を算出。
+    </p>
+  </div>
 
-    <div style="margin-bottom: 12px;">
-      <%= f.label :title, "イベント名（任意）", style: "display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;" %>
-      <%= f.text_field :title, placeholder: "例: 金曜の飲み会", style: "width: 100%; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 13px;" %>
+  <% if @meeting_event.errors.any? %>
+    <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
+      <p class="mb-1 font-bold">入力内容を確認してください</p>
+      <ul class="list-disc space-y-0.5 pl-4">
+        <% @meeting_event.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
     </div>
-
-    <div style="margin-bottom: 16px;">
-      <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">開催日時（必須）</label>
-      <% selected_date = params.dig(:meeting_event, :scheduled_date).presence || @meeting_event.scheduled_at&.to_date&.to_s %>
-      <% selected_hour = params.dig(:meeting_event, :scheduled_hour).presence || (@meeting_event.scheduled_at ? format("%02d", @meeting_event.scheduled_at.hour) : "19") %>
-      <% raw_minute = params.dig(:meeting_event, :scheduled_minute).presence || (@meeting_event.scheduled_at ? ((@meeting_event.scheduled_at.min / 5) * 5) : 0) %>
-      <% selected_minute = format("%02d", raw_minute.to_i) %>
-
-      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-        <input type="date"
-               name="meeting_event[scheduled_date]"
-               value="<%= selected_date %>"
-               required
-               style="flex: 1; min-width: 150px; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 13px;">
-
-        <div style="display: flex; align-items: center; gap: 4px;">
-          <select name="meeting_event[scheduled_hour]"
-                  required
-                  style="border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 8px; font-size: 13px; background-color: #ffffff;">
-            <% (0..23).each do |h| %>
-              <% hh = format("%02d", h) %>
-              <option value="<%= hh %>" <%= "selected" if selected_hour.to_s == hh %>><%= hh %></option>
-            <% end %>
-          </select>
-          <span style="font-size: 13px; font-weight: 600; color: #374151;">時</span>
-        </div>
-
-        <div style="display: flex; align-items: center; gap: 4px;">
-          <select name="meeting_event[scheduled_minute]"
-                  required
-                  style="border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 8px; font-size: 13px; background-color: #ffffff;">
-            <% (0..55).step(5).each do |m| %>
-              <% mm = format("%02d", m) %>
-              <option value="<%= mm %>" <%= "selected" if selected_minute.to_s == mm %>><%= mm %></option>
-            <% end %>
-          </select>
-          <span style="font-size: 13px; font-weight: 600; color: #374151;">分</span>
-        </div>
-      </div>
-    </div>
-
-    <div style="font-size: 11px; color: #4b5563; margin-bottom: 6px;">
-      ※ 2名以上の出発駅を入力してください。
-    </div>
-
-    <div data-participant-form-target="notice" style="display: none; background-color: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 6px; padding: 8px 10px; font-size: 12px; margin-bottom: 8px;"></div>
-
-    <div data-participant-form-target="container" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
-      <%= f.fields_for :meeting_participants do |pf| %>
-        <div class="participant-row" style="display: flex; gap: 8px; align-items: center;">
-          <%= pf.text_field :name, placeholder: "名前", data: { field: "name" }, style: "width: 32%; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 13px;" %>
-          <%= pf.text_field :station_name, required: true, placeholder: "出発駅（例: 新宿）", data: { field: "station" }, style: "flex: 1; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 13px;" %>
-          <button type="button" data-action="click->participant-form#remove" style="display: none; background: none; border: none; color: #6b7280; font-size: 14px; cursor: pointer; padding: 4px 6px;">✕</button>
-        </div>
-      <% end %>
-    </div>
-
-    <template data-participant-form-target="template">
-      <div class="participant-row" style="display: flex; gap: 8px; align-items: center;">
-        <input type="text" name="meeting_event[meeting_participants_attributes][NEW_RECORD][name]" placeholder="名前" data-field="name" style="width: 32%; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 13px;">
-        <input type="text" name="meeting_event[meeting_participants_attributes][NEW_RECORD][station_name]" required placeholder="出発駅（例: 渋谷）" data-field="station" style="flex: 1; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 13px;">
-        <button type="button" data-action="click->participant-form#remove" style="background: none; border: none; color: #6b7280; font-size: 14px; cursor: pointer; padding: 4px 6px;">✕</button>
-      </div>
-    </template>
-
-    <div style="margin-bottom: 12px;">
-      <button type="button" data-action="click->participant-form#add" style="background-color: #f3f4f6; border: 1px dashed #9ca3af; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #374151; cursor: pointer;">
-        ＋ メンバー追加
-      </button>
-    </div>
-
-    <% if logged_in? && current_user.members.any? %>
-      <div style="background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px;">
-        <div style="font-size: 12px; font-weight: 600; color: #4b5563; margin-bottom: 8px;">登録メンバーから追加</div>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-          <% current_user.members.each do |member| %>
-            <button type="button"
-                    data-action="click->participant-form#addMember"
-                    data-name="<%= member.name %>"
-                    data-station="<%= member.station_name %>"
-                    style="background-color: #ffffff; border: 1px solid #9ca3af; border-radius: 6px; padding: 4px 10px; font-size: 12px; color: #1f2937; cursor: pointer;">
-              ＋ <%= member.name %>（<%= member.station_name %>）
-            </button>
-          <% end %>
-        </div>
-      </div>
-    <% end %>
-
-    <div style="margin-bottom: 16px;">
-      <%= f.label :note, "備考（任意）", style: "display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;" %>
-      <%= f.text_area :note, rows: 3, placeholder: "例: 予約名「タナカ」、改札前に10分前集合、会費4,000円くらい など", style: "width: 100%; box-sizing: border-box; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.5;" %>
-    </div>
-
-    <%= f.submit "中間駅を計算する", style: "width: 100%; background-color: #6b7280; color: #ffffff; border: none; border-radius: 6px; padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer;" %>
   <% end %>
 
   <% if logged_in? %>
-    <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid #d1d5db;">
-      <h2 style="font-size: 14px; font-weight: 700; color: #111827; margin: 0 0 10px 0;">最近の計算履歴</h2>
-      <% if (@recent_meeting_events || []).any? %>
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-          <% @recent_meeting_events.each do |event| %>
-            <% event_title = event.title.presence || (event.midpoint_station_name.present? ? "#{event.midpoint_station_name}駅周辺" : "中間駅の予定") %>
-            <div style="background-color: #f9fafb; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-              <div>
-                <div style="font-size: 13px; font-weight: 700; color: #111827;">
-                  <%= event_title %>
-                </div>
-                <div style="font-size: 11px; color: #4b5563;">
-                  <%= event.scheduled_at.present? ? "#{event.scheduled_at.strftime('%m/%d %H:%M')} / " : "" %><%= event.midpoint_station_name.present? ? "中間駅: #{event.midpoint_station_name}駅" : "未計算" %>
-                </div>
+    <section class="rounded-2xl border border-orange-200/80 bg-white p-4 shadow-xs sm:p-5">
+      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-black text-orange-700">幹事</span>
+          <h2 class="text-sm font-bold text-stone-900">幹事の最寄駅</h2>
+        </div>
+      </div>
+
+      <%= form_with model: current_user, url: update_default_station_members_path, method: :patch, local: true, class: "flex flex-col gap-2 sm:flex-row" do |sf| %>
+        <%= sf.text_field :nearest_station_name,
+              value: my_station,
+              placeholder: "例: 高円寺（次回以降も自動で入ります）",
+              class: "min-h-11 flex-1 rounded-xl border border-stone-300 bg-stone-50/40 px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:bg-white focus:outline-none" %>
+        <%= sf.submit "保存",
+              class: "min-h-11 shrink-0 cursor-pointer rounded-xl bg-stone-900 px-5 py-2 text-xs font-bold text-white transition hover:bg-orange-600" %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%= form_with model: @meeting_event, local: true, class: "space-y-5" do |f| %>
+    <section class="space-y-5 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs sm:p-5">
+      <div>
+        <div class="mb-3 flex items-center gap-2">
+          <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-orange-100 text-xs font-black text-orange-700">1</span>
+          <h2 class="text-sm font-bold text-stone-900">日付と時間</h2>
+          <span class="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600">必須</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <%= date_field_tag "meeting_event[scheduled_date]",
+                params.dig(:meeting_event, :scheduled_date) || @meeting_event.scheduled_at&.strftime("%Y-%m-%d"),
+                required: true,
+                class: "min-h-11 w-full rounded-xl border border-stone-300 bg-stone-50/40 px-3.5 py-2 text-sm text-stone-900 focus:border-orange-500 focus:bg-white focus:outline-none" %>
+          <%= select_tag "meeting_event[scheduled_time]",
+                options_for_select(
+                  [["時間を選択", ""]] + (0..23).flat_map { |h| ["00", "30"].map { |m| t = format("%02d:%s", h, m); [t, t] } },
+                  params.dig(:meeting_event, :scheduled_time) || @meeting_event.scheduled_at&.strftime("%H:%M")
+                ),
+                required: true,
+                class: "min-h-11 w-full rounded-xl border border-stone-300 bg-stone-50/40 px-3.5 py-2 text-sm text-stone-900 focus:border-orange-500 focus:bg-white focus:outline-none" %>
+        </div>
+      </div>
+
+      <div class="border-t border-stone-100 pt-5">
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-stone-900">参加する仲間と出発駅</h3>
+            <span class="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600">必須</span>
+          </div>
+          <span data-participant-form-target="count" class="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-teal-800">現在 <%= @meeting_event.meeting_participants.size %> / 9名</span>
+        </div>
+        <p class="mb-3.5 text-xs text-stone-500">距離バランスからちょうどいい駅とお店をまとめます。</p>
+
+        <div data-participant-form-target="list" class="space-y-2.5">
+          <%= f.fields_for :meeting_participants do |pf| %>
+            <% idx = pf.index.to_i %>
+            <% is_organizer = (idx == 0 && logged_in?) %>
+            <div data-participant-row
+                 class="rounded-xl border p-3 <%= is_organizer ? 'border-orange-200 bg-orange-50/40' : 'border-stone-200 bg-[#FAF8F5]' %>">
+              <div class="mb-1.5 flex items-center justify-between">
+                <span data-participant-label class="text-[11px] font-bold <%= is_organizer ? 'text-orange-700' : 'text-stone-500' %>">
+                  <%= is_organizer ? "幹事（あなた）" : "参加者 #{idx}" %>
+                </span>
+                <% unless is_organizer %>
+                  <button type="button"
+                          data-action="click->participant-form#removeRow"
+                          class="cursor-pointer text-[11px] font-bold text-stone-400 hover:text-red-600">
+                    削除
+                  </button>
+                <% end %>
               </div>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <%= link_to "結果を見る", meeting_event_path(event), style: "background-color: #ffffff; border: 1px solid #9ca3af; border-radius: 6px; padding: 5px 10px; font-size: 12px; color: #1f2937; text-decoration: none; font-weight: 600;" %>
-                <%= link_to "削除", meeting_event_path(event), data: { turbo_method: :delete, turbo_confirm: "「#{event_title}」の履歴を削除してもよろしいですか？" }, style: "background-color: #ffffff; border: 1px solid #fca5a5; border-radius: 6px; padding: 5px 10px; font-size: 12px; color: #991b1b; text-decoration: none; font-weight: 600;" %>
+
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <%= pf.text_field :name,
+                      placeholder: (is_organizer ? "あなたの名前" : "仲間の名前（例: 田中）"),
+                      class: "min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none" %>
+                <%= pf.text_field :station_name,
+                      placeholder: (is_organizer ? "あなたの最寄り駅（例: 高円寺）" : "出発駅（例: 新宿）"),
+                      required: true,
+                      class: "min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none" %>
               </div>
             </div>
           <% end %>
         </div>
-      <% else %>
-        <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #6b7280;">
-          まだ計算履歴はありません。
+
+        <button type="button"
+                data-action="click->participant-form#addRow"
+                class="mt-3 inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 transition hover:border-orange-400 hover:bg-orange-50/40 hover:text-orange-700">
+          ＋ 参加する仲間を追加する
+        </button>
+
+        <div class="mt-3 rounded-xl border border-orange-100 bg-[#FAF8F5] p-3">
+          <div class="mb-2 text-[11px] font-bold text-stone-700">よく集まる仲間から参加者を追加</div>
+          <% if logged_in? && current_user.members.any? %>
+            <div class="flex flex-wrap gap-1.5">
+              <% current_user.members.each do |member| %>
+                <button type="button"
+                        data-action="click->participant-form#addMember"
+                        data-name="<%= member.name %>"
+                        data-station="<%= member.station_name %>"
+                        class="min-h-9 cursor-pointer rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-800 shadow-2xs transition hover:border-orange-300 hover:bg-orange-50">
+                  ＋ <%= member.name %> <span class="font-normal text-teal-700">（<%= member.station_name %>）</span>
+                </button>
+              <% end %>
+            </div>
+          <% else %>
+            <p class="text-[11px] text-stone-500">
+              登録済みの仲間がいません。<%= link_to "よく集まる仲間", members_path, class: "font-bold text-orange-600 underline" %>から追加できます。
+            </p>
+          <% end %>
         </div>
-      <% end %>
-    </div>
+
+        <template data-participant-form-target="template">
+          <div data-participant-row class="rounded-xl border border-stone-200 bg-[#FAF8F5] p-3">
+            <div class="mb-1.5 flex items-center justify-between">
+              <span data-participant-label class="text-[11px] font-bold text-stone-500">参加者</span>
+              <button type="button"
+                      data-action="click->participant-form#removeRow"
+                      class="cursor-pointer text-[11px] font-bold text-stone-400 hover:text-red-600">
+                削除
+              </button>
+            </div>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <input type="text"
+                     name="meeting_event[meeting_participants_attributes][NEW_RECORD][name]"
+                     placeholder="仲間の名前（例: 田中）"
+                     class="min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none">
+              <input type="text"
+                     name="meeting_event[meeting_participants_attributes][NEW_RECORD][station_name]"
+                     placeholder="出発駅（例: 新宿）"
+                     required
+                     class="min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none">
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs sm:p-5">
+      <div class="mb-3.5 flex items-center gap-2">
+        <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-100 text-xs font-black text-stone-700">2</span>
+        <h2 class="text-sm font-bold text-stone-900">集まりの情報</h2>
+        <span class="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">任意</span>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <%= f.label :title, "集まりの名前", class: "mb-1 block text-xs font-bold text-stone-700" %>
+          <%= f.text_field :title, placeholder: "例: 金曜の同期飲み会、大学サークル同窓会",
+                class: "min-h-11 w-full rounded-xl border border-stone-300 bg-stone-50/40 px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:bg-white focus:outline-none" %>
+        </div>
+
+        <div>
+          <%= f.label :note, "幹事メモ・備考", class: "mb-1 block text-xs font-bold text-stone-700" %>
+          <%= f.text_area :note, rows: 2, placeholder: "例: 19時スタート予定、駅ナカ集合など",
+                class: "w-full rounded-xl border border-stone-300 bg-stone-50/40 px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:bg-white focus:outline-none" %>
+        </div>
+      </div>
+    </section>
+
+    <%= f.submit "ちょうどいい駅とお店を決める",
+          class: "min-h-12 w-full cursor-pointer rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 px-6 py-3.5 text-base font-black tracking-wide text-white shadow-lg shadow-orange-500/20 transition hover:from-orange-600 hover:to-red-600" %>
+  <% end %>
+
+  <% if logged_in? && recent_events.any? %>
+    <section class="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs sm:p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-stone-900">最近の集まり</h2>
+        <span class="text-[11px] text-stone-500">タップして案内を確認</span>
+      </div>
+      <div class="space-y-2">
+        <% recent_events.each do |event| %>
+          <%= link_to meeting_event_path(event),
+                class: "flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-[#FAF8F5] px-3.5 py-2.5 transition hover:border-orange-300 hover:bg-orange-50/40" do %>
+            <div class="min-w-0">
+              <div class="truncate text-sm font-bold text-stone-900">
+                <%= event.title.presence || "#{event.midpoint_station_name}駅での集まり" %>
+              </div>
+              <div class="mt-0.5 text-[11px] text-stone-500">
+                駅：<%= event.midpoint_station_name %>駅
+                <% if event.scheduled_at.present? %>
+                  ／ <%= event.scheduled_at.strftime("%m/%d %H:%M") %>
+                <% end %>
+              </div>
+            </div>
+            <span class="shrink-0 text-xs font-bold text-orange-600">開く →</span>
+          <% end %>
+        <% end %>
+      </div>
+    </section>
   <% end %>
 </div>
